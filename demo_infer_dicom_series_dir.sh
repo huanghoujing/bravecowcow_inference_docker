@@ -8,5 +8,4 @@ python infer.py \
     --series_paths_dir tmp/dicom_samples \
     --output_dir output/dicom_samples_res \
     --tta_batch_size 1 \
-    --gpu_limit_GB 8.0 \
-    --skip_existing_pred
+    --gpu_limit_GB 8.0

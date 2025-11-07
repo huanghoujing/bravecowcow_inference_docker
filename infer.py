@@ -740,6 +740,8 @@ def worker_infer(num_cls_task, tta_batch_size, image_resized, aneurysm_predictor
         TTA results within each fold for each task are fused into a single mean logit, to save memory.
     tta_type: type of TTA (default: TTAx8)
     """
+    assert (len(image_resized.shape) == 5) and (image_resized.shape[0] == 1), f"image_resized should be a 5D tensor with shape [1, 1, D, H, W], but got {image_resized.shape}"
+
     fold_time0 = time.time()
     device = aneurysm_predictor_fold.device
     print(f"[*] Stage2, fold_i = {fold_i}, Worker Using Device: {device}")
@@ -944,6 +946,9 @@ def predict_aneurysm_on_np_array(input_img_np, original_spacing, device, stage1_
         seg_pred_label_1: Predicted label for segmentation task 1, numpy array
         seg_pred_label_2: Predicted label for segmentation task 2, numpy array
     """
+    assert (len(input_img_np.shape) == 4) and (input_img_np.shape[0] == 1), f"Input image numpy array should be a 4D tensor with shape [1, D, H, W], but got {input_img_np.shape}"
+    input_img_shape = input_img_np.shape[1:]
+
     time0 = time.time()
     print(f"[*] Stage1, Predicting vessel ROI...")
     # Stage 1: Vessel ROI prediction
@@ -952,7 +957,7 @@ def predict_aneurysm_on_np_array(input_img_np, original_spacing, device, stage1_
         z_min_final, z_max_final, y_min_final, y_max_final, x_min_final, x_max_final = GLOBAL_VESSEL_ROI_PREDICTOR.predict_from_multi_axial_slices(
             input_img_np, original_spacing, stage_1_target_spacing, max_batch_size=stage1_max_batch_size
         )
-    print(f"    Input image shape:   {input_img_np[0].shape}")
+    print(f"    Input image shape:   {input_img_shape}")
     print(f"    Vessel ROI shape:    {(z_max_final-z_min_final, y_max_final-y_min_final, x_max_final-x_min_final)}")
     print(f"    Vessel ROI start:end {z_min_final}:{z_max_final}, {y_min_final}:{y_max_final}, {x_min_final}:{x_max_final}")
     print(f"    Vessel ROI prediction done, time: {time.time() - time0:.2f}s")
@@ -960,16 +965,16 @@ def predict_aneurysm_on_np_array(input_img_np, original_spacing, device, stage1_
     # Crop image to ROI region
     time0 = time.time()
     print(f"[*] Cropping image to ROI region...")
-    img_cropped_np = input_img_np[0][z_min_final:z_max_final, y_min_final:y_max_final, x_min_final:x_max_final][None]
+    img_cropped_np = input_img_np[0][z_min_final:z_max_final, y_min_final:y_max_final, x_min_final:x_max_final][None]  # shape: [1, D, H, W]
     ori_shape = input_img_np.shape[1:]
     assert len(ori_shape) == 3, f"Invalid original shape: {ori_shape}"
 
     del input_img_np 
 
-    img_cropped_np = np.ascontiguousarray(img_cropped_np)
+    img_cropped_np = np.ascontiguousarray(img_cropped_np)  # shape: [1, D, H, W]
 
     # Stage 2: Aneurysm classification
-    img_cropped_tensor = torch.from_numpy(img_cropped_np).float().to(device)
+    img_cropped_tensor = torch.from_numpy(img_cropped_np).float().to(device)  # shape: [1, D, H, W]
     if device.type == 'cuda':
         img_cropped_tensor = img_cropped_tensor.half()
         print(f"    img_cropped_tensor is on GPU, so set to HALF precision to save memory")
@@ -977,7 +982,7 @@ def predict_aneurysm_on_np_array(input_img_np, original_spacing, device, stage1_
         print(f"    img_cropped_tensor is on CPU, so we have to keep FLOAT32 precision")
 
     # Image normalization
-    image_normed = (img_cropped_tensor - img_cropped_tensor.mean()) / img_cropped_tensor.std().clip(1e-8)
+    image_normed = (img_cropped_tensor - img_cropped_tensor.mean()) / img_cropped_tensor.std().clip(1e-8)  # shape: [1, D, H, W]
 
     del img_cropped_tensor
 
@@ -987,7 +992,7 @@ def predict_aneurysm_on_np_array(input_img_np, original_spacing, device, stage1_
     ori_roi_shape = list(image_normed.shape[1:])
     image_resized = torch.nn.functional.interpolate(
         image_normed[None], size=dst_shape, mode='trilinear', align_corners=True
-    )
+    )  # shape: [1, 1, D, H, W]
 
     del image_normed
 
@@ -1084,6 +1089,8 @@ def predict_aneurysm_on_np_array(input_img_np, original_spacing, device, stage1_
         folds_seg_pred_label_np.append(seg_pred_label_ori_shape)
     
     print(f"    Done, time: {time.time() - time0:.2f}s")
+    assert input_img_shape == folds_seg_pred_label_np[0].shape, f"Input image shape {input_img_shape} does not match the task1 segmentation shape {folds_seg_pred_label_np[0].shape}"
+    assert input_img_shape == folds_seg_pred_label_np[1].shape, f"Input image shape {input_img_shape} does not match the task2 segmentation shape {folds_seg_pred_label_np[1].shape}"
     return prob_res, folds_seg_pred_label_np[0], folds_seg_pred_label_np[1]
 
 def process_single_timepoint_on_nib_nii(orig_nii, device, time_index=None, stage1_max_batch_size=16, tta_batch_size=2, only_forward_cls=True, tta_type='TTAx8'):
@@ -1097,9 +1104,12 @@ def process_single_timepoint_on_nib_nii(orig_nii, device, time_index=None, stage
         seg_pred_label_2: Predicted label for segmentation task 2, nibabel nii image
     """
     # Extract data for the specified timepoint
-    if time_index is not None and orig_nii.ndim == 4 and orig_nii.shape[3] > 1:
+    # if time_index is not None and orig_nii.ndim == 4 and orig_nii.shape[3] > 1:
+    if time_index is not None and orig_nii.ndim == 4:  # HOUJING: 20251103
         orig_data = orig_nii.get_fdata()[:, :, :, time_index]
         orig_nii = nib.Nifti1Image(orig_data, orig_nii.affine, orig_nii.header)
+    
+    input_img_shape = orig_nii.shape
     
     # Reorient to standard space
     img_orient = reorient_nii(orig_nii, targ_aff="LPS")
@@ -1120,6 +1130,9 @@ def process_single_timepoint_on_nib_nii(orig_nii, device, time_index=None, stage
     seg_pred_label_2 = seg_pred_label_2.transpose(2, 1, 0)
     seg_pred_label_2 = nib.Nifti1Image(seg_pred_label_2, img_orient.affine)
     seg_pred_label_2 = reorient_nii(seg_pred_label_2, get_orient_code_from_nib_nii(orig_nii))
+
+    assert input_img_shape == seg_pred_label_1.shape, f"Input image shape {input_img_shape} does not match the task1 segmentation shape {seg_pred_label_1.shape}"
+    assert input_img_shape == seg_pred_label_2.shape, f"Input image shape {input_img_shape} does not match the task2 segmentation shape {seg_pred_label_2.shape}"
 
     return prob_res, seg_pred_label_1, seg_pred_label_2
 
@@ -1308,6 +1321,9 @@ def predict_dicom_series_or_nifti(output_dir: str, device: torch.device, series_
                 device,
                 stage1_max_batch_size=stage1_max_batch_size, tta_batch_size=tta_batch_size, only_forward_cls=only_forward_cls, tta_type=tta_type
             )
+        
+        assert orig_nii.shape == seg_pred_label_1.shape, f"Input image shape {orig_nii.shape} does not match the task1 segmentation shape {seg_pred_label_1.shape}"
+        assert orig_nii.shape == seg_pred_label_2.shape, f"Input image shape {orig_nii.shape} does not match the task2 segmentation shape {seg_pred_label_2.shape}"
         
 
     pred_df = pl.DataFrame(

@@ -17,6 +17,7 @@ Alternatively, you can also use the [Kaggle Notebook](https://www.kaggle.com/cod
   - Currently, these decoder weights are not public and stripped from public `.pth` files
   - Predictions of two segmentation tasks will be saved to NIFTI files
 - Classification scores saved to CSV file
+- Options to try different TTA types: `TTAx1`, `TTAx4`, `TTAx8`
 - Devices to select
   - CPU
   - One GPU
@@ -122,11 +123,14 @@ model_weights
 
 # Inference
 
+Entrance script: `infer.py`.
+
 ```bash
 # Go to the actual place of this project on your computer, e.g.
 cd /mnt/x/rsna_aneurysm_25_docker
 
-bash demo_infer.sh
+# Examples
+bash demo_infer_one_nifti_path.sh
 ```
 
 NOTE: For interactive docker container, the inference command is the same as above.
@@ -136,6 +140,12 @@ NOTE: For interactive docker container, the inference command is the same as abo
 We tested that 12G memory and 8G VRAM was enough to achieve full performance, with default setting `--tta_batch_size 1`.
 - Time on CPU (AMD Ryzen 9950X3D): 203s / sample
 - Time on GPU (RTX Pro 6000): 12s / sample
+
+# Merge Predictions of Two Segmentation Tasks
+
+One possible way to merge predictions of two segmentation tasks is `post_process_2_seg_tasks_to_26fgCls.py`.
+
+It can convert the binary aneurysm mask into 13 classes.
 
 
 # Additional: nnXNet Code & Training

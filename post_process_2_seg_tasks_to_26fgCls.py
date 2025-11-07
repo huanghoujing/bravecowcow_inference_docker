@@ -41,10 +41,13 @@ def merge_2_seg_tasks_to_26fgCls(seg_task1_file, seg_task2_file, out_file):
     nib.save(out_nib_img, out_file)
 
 if __name__ == '__main__':
-    pred_dir = 'tmp/non_rsna_nifti_files_for_testing/pred'
+    # pred_dir = 'tmp/non_rsna_nifti_files_for_testing/pred'
+
+    # 4594 cases, 6min using 20 workers
+    pred_dir = 'tmp/rsna_cropped_nifti_files_for_testing/pred'
     
     # parallelize the processing
-    with concurrent.futures.ProcessPoolExecutor(max_workers=24) as executor:
+    with concurrent.futures.ProcessPoolExecutor(max_workers=20) as executor:
         seg_task1_files = glob.glob(os.path.join(pred_dir, '*', 'seg_pred_1.nii.gz'))
         seg_task2_files = [x.replace('seg_pred_1.nii.gz', 'seg_pred_2.nii.gz') for x in seg_task1_files]
         out_files = [x.replace('seg_pred_1.nii.gz', 'seg_pred_26fgCls.nii.gz') for x in seg_task1_files]

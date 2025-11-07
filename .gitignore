@@ -6,6 +6,8 @@ dist/
 build/
 .eggs/
 
+model_weights.zip
 model_weights/
 output/
 tmp/
+rsna_cropped_nifti_15.zip

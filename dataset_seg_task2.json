@@ -1,0 +1,24 @@
+{
+    "channel_names": {
+        "0": "zscore"
+    },
+    "labels": {
+        "background": 0,
+        "Other Posterior Circulation and Aneurysm": 1,
+        "BA-Tip and Aneurysm": 2,
+        "Right Posterior Communicating Artery and Aneurysm": 3,
+        "Left Posterior Communicating Artery and Aneurysm": 4,
+        "Right Infraclinoid Internal Carotid Artery and Aneurysm": 5,
+        "Left Infraclinoid Internal Carotid Artery and Aneurysm": 6,
+        "Right Supraclinoid Internal Carotid Artery and Aneurysm": 7,
+        "Left Supraclinoid Internal Carotid Artery and Aneurysm": 8,
+        "Right Middle Cerebral Artery and Aneurysm": 9,
+        "Left Middle Cerebral Artery and Aneurysm": 10,
+        "Right Anterior Cerebral Artery and Aneurysm": 11,
+        "Left Anterior Cerebral Artery and Aneurysm": 12,
+        "Anterior Communicating Artery and Aneurysm": 13
+    },
+    "numTraining": 9322,
+    "file_ending": ".nii.gz",
+    "overwrite_image_reader_writer": "SimpleITKIO"
+}
