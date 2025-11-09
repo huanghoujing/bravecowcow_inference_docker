@@ -6,6 +6,7 @@ sys.path.insert(0, 'packages/dicom2nifti_20250917')
 sys.path.insert(0, 'packages/acvl_utils-0.2.5')
 sys.path.insert(0, 'packages/batchgenerators-0.25.1')
 sys.path.insert(0, 'packages/dynamic_network_architectures-0.3.1')
+sys.path.insert(0, '.')
 
 import time
 import argparse
@@ -30,6 +31,7 @@ from tqdm import tqdm
 from nnxnet.inference.predict_from_raw_data_2D_orthogonal_planes_fast import nnXNetPredictor
 from nnxnet.inference.predict_from_raw_data_two_seg_with_cls_no_seg_return_no_filter import nnXNetPredictor as nnXNetPredictorWithCls
 from nnxnet.utilities.helpers import empty_cache, dummy_context
+from post_process_2_seg_tasks_to_26fgCls import merge_2_seg_tasks_to_26fgCls
 
 DEBUG_RESTORE_SEG_TO_ORI_SPACE = False
 
@@ -1157,7 +1159,7 @@ def nib_nii_list_of_3d_to_4d(imgs: list[nib.Nifti1Image]) -> nib.Nifti1Image:
     merged_img = nib.Nifti1Image(data_4d, affine, header)
     return merged_img
 
-def predict_dicom_series_or_nifti(output_dir: str, device: torch.device, series_path: str = None, nifti_path: str = None, stage1_max_batch_size=16, tta_batch_size=2, only_forward_cls=True, tta_type='TTAx8'):
+def predict_dicom_series_or_nifti(output_dir: str, device: torch.device, series_path: str = None, nifti_path: str = None, stage1_max_batch_size=16, tta_batch_size=2, only_forward_cls=True, tta_type='TTAx8', to_merge_2_seg_tasks=False):
     """
     Make a prediction for a given DICOM series path or a NIFTI path.
     Args:
@@ -1168,6 +1170,7 @@ def predict_dicom_series_or_nifti(output_dir: str, device: torch.device, series_
         pred_df: Polars dataframe with the prediction results
         seg_pred_label_1: None if `only_forward_cls == True`; else predicted label for segmentation task 1, nibabel image
         seg_pred_label_2: None if `only_forward_cls == True`; else predicted label for segmentation task 2, nibabel image
+        seg_pred_label_26cls: None if `only_forward_cls == True`; else predicted label for 26 classes, nibabel image
     """
     assert series_path is not None or nifti_path is not None, "Either series_path or nifti_path must be provided"
     assert series_path is None or nifti_path is None, "Only one of series_path or nifti_path can be provided"
@@ -1351,8 +1354,14 @@ def predict_dicom_series_or_nifti(output_dir: str, device: torch.device, series_
         nib.save(seg_pred_label_2, out_seg_pred_2_path)
         print(f"    - {out_seg_pred_1_path}")
         print(f"    - {out_seg_pred_2_path}")
+        if to_merge_2_seg_tasks:
+            out_seg_pred_26cls_path = os.path.join(output_dir, f"seg_pred_26fgCls.nii.gz")
+            seg_pred_label_26cls = merge_2_seg_tasks_to_26fgCls(out_seg_pred_1_path, out_seg_pred_2_path, out_seg_pred_26cls_path)
+            print(f"    - {out_seg_pred_26cls_path}")
+        else:
+            seg_pred_label_26cls = None
 
-    return pred_df, seg_pred_label_1, seg_pred_label_2
+    return pred_df, seg_pred_label_1, seg_pred_label_2, seg_pred_label_26cls
 
 def main():
     parser = argparse.ArgumentParser()
@@ -1370,6 +1379,7 @@ def main():
     parser.add_argument("--tta_batch_size", type=int, default=1, help='TTA batch size of 3D volumes (default: 1)')
     parser.add_argument("--tta_type", default='TTAx8', choices=['TTAx1', 'TTAx4', 'TTAx8'], help='Type of TTA (default: TTAx8)')
     parser.add_argument("--only_forward_cls", action='store_true', default=False, help='Only forward classification probabilities (default: False, also forward decoders of two segmentation tasks)')
+    parser.add_argument("--to_merge_2_seg_tasks", action='store_true', default=False, help='Merge the two segmentation tasks into 26 classes (default: False)')
     parser.add_argument("--skip_existing_pred", action='store_true', default=False, help='Skip existing prediction results (default: False, overwrite existing prediction results)')
 
     args = parser.parse_args()
@@ -1428,7 +1438,8 @@ def main():
             stage1_max_batch_size=args.stage1_max_batch_size,
             tta_batch_size=args.tta_batch_size,
             only_forward_cls=args.only_forward_cls,
-            tta_type=args.tta_type
+            tta_type=args.tta_type,
+            to_merge_2_seg_tasks=args.to_merge_2_seg_tasks
         )
 
 
