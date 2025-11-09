@@ -16,6 +16,7 @@ Alternatively, you can also use the [Kaggle Notebook](https://www.kaggle.com/cod
   - Make sure `model_weights/RSNA2025_stage2_models` contains decoder weights
   - Currently, these decoder weights are not public and stripped from public `.pth` files
   - Predictions of two segmentation tasks will be saved to NIFTI files
+  - Results are optional to be merged into 26 classes.
 - Classification scores saved to CSV file
 - Options to try different TTA types: `TTAx1`, `TTAx4`, `TTAx8`
 - Devices to select

@@ -202,8 +202,6 @@ Resulting DICE scores:
   - From the first segmentation task, we see the binary aneurysm DICE is 0.47.
 - `troubleshooting/DICE_of_4506_cropped_samples/summary_seg_task2.json`
 - `troubleshooting/DICE_of_4506_cropped_samples/summary_26fgCls.json`
-  - However, the multi-class aneurysm DICE is almost 0.
-  - This could be because the way to merge two seg tasks is too naive.
 
 # Example Prediction
 

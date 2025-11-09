@@ -10,12 +10,12 @@ One way to do this is:
 3. For each of the 13 label mask in the second head, we use it to perform AND operation with the aneurysm label mask in the first head,
    resulting a subclass of aneurysm mask, values from 14 to 26. Set these values to the output mask.
 
-Example1: Process all samples in a directory.
+Example1: Process all samples in a directory. 6min with 20 workers for 4594 samples.
 python post_process_2_seg_tasks_to_26fgCls.py \
     --dataset_pred_dir tmp/rsna_cropped_nifti_files_for_testing/pred \
     --max_workers 20
 
-Example2: Process a single sample. 6min with 20 workers for 4594 samples.
+Example2: Process a single sample.
 python post_process_2_seg_tasks_to_26fgCls.py \
     --seg_task1_file output/1.2.826.0.1.3680043.8.498.13043233553603781549618395316305321837/seg_pred_1.nii.gz \
     --seg_task2_file output/1.2.826.0.1.3680043.8.498.13043233553603781549618395316305321837/seg_pred_2.nii.gz \
