@@ -51,7 +51,7 @@ sudo docker run \
     -v $HOME:$HOME \
     -v /mnt/x:/mnt/x \
     -u $(id -u):$(id -g) \
-    brave_cow_cow:latest
+    bravecowcow:latest
 ```
 
 Parameters:
@@ -68,15 +68,15 @@ If you use docker interactive container, after installing required packages, you
 # Then, find your container ID
 # Example output:
 #   CONTAINER ID   IMAGE                  COMMAND       CREATED          STATUS                    PORTS     NAMES
-#   56679dd71049   brave_cow_cow:latest   "/bin/bash"   39 minutes ago   Up 39 minutes                       inspiring_davinci
+#   56679dd71049   bravecowcow:latest   "/bin/bash"   39 minutes ago   Up 39 minutes                       inspiring_davinci
 sudo docker ps -a
 
 # Then, save docker image
 CONTAINER_ID=56679dd71049  # Change this to your CONTAINER_ID
-sudo docker commit ${CONTAINER_ID} brave_cow_cow:latest
+sudo docker commit ${CONTAINER_ID} bravecowcow:latest
 ```
 
-Then next time you run `sudo docker run ... brave_cow_cow:latest`, it contains the installed packages.
+Then next time you run `sudo docker run ... bravecowcow:latest`, it contains the installed packages.
 
 # Installation
 
