@@ -8,6 +8,7 @@ build/
 
 model_weights.zip
 model_weights/
+bravecowcow/model_weights/
 output/
 tmp/
 rsna_cropped_nifti_15.zip

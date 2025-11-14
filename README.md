@@ -86,15 +86,12 @@ Then next time you run `sudo docker run ... brave_cow_cow:latest`, it contains t
 # Go to the actual place of this project on your computer, e.g.
 cd /mnt/x/rsna_aneurysm_25_docker
 
-cd packages/nnXNet_050
 pip install -e .
-cd -
-pip install -r requirements.txt
 ```
 
 ## Model Weights
 
-Download the model weights and put the folder under this project on your computer.
+Download the model weights and put the folder under `THIS_PROJECT_DIR/bravecowcow` on your computer.
 
 ```
 model_weights
@@ -124,14 +121,14 @@ model_weights
 
 # Inference
 
-Entrance script: `infer.py`.
+Entrance script: `infer.py`, or equivalent command `BraveCoWCoWSlicer`.
 
 ```bash
 # Go to the actual place of this project on your computer, e.g.
 cd /mnt/x/rsna_aneurysm_25_docker
 
 # Examples
-bash demo_infer_one_nifti_path.sh
+bash bravecowcow/demos/demo_infer_one_nifti_path.sh
 ```
 
 NOTE: For interactive docker container, the inference command is the same as above.

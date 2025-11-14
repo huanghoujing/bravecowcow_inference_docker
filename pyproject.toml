@@ -1,0 +1,56 @@
+[project]
+name = "bravecowcow"
+version = "0.5.0"
+requires-python = ">=3.9"
+description = "2nd Place Solution to the 2025 Kaggle Challenge: RSNA Intracranial Aneurysm Detection"
+readme = "README.md"
+license-files = ["LICENSE.txt"]
+
+dependencies = [
+    "torch>=2.1.2",
+    "tqdm",
+    "scipy",
+    "numpy",
+    "scikit-learn",
+    "scikit-image>=0.19.3",
+    "SimpleITK>=2.2.1",
+    "pandas",
+    "graphviz",
+    'tifffile',
+    'requests',
+    "nibabel",
+    "matplotlib",
+    "seaborn",
+    "imagecodecs",
+    "yacs",
+    "adan_pytorch",
+    "blosc2>=3.0.0b4",
+    "connected-components-3d",
+    "dicom",
+    "einops",
+    "hiddenlayer",
+    "polars",
+    "pydicom",
+    "scikit_learn",
+    "sphinx_rtd_theme",
+    "threadpoolctl",
+    "timm",
+    "unittest2"
+]
+
+[project.urls]
+homepage = "https://www.kaggle.com/competitions/rsna-intracranial-aneurysm-detection/writeups/2nd-place-solution"
+
+[project.scripts]
+BraveCoWCoWSlicer = "bravecowcow.infer:main"
+
+[build-system]
+requires = ["setuptools>=67.8.0"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["bravecowcow"]
+
+[tool.codespell]
+skip = '.git,*.pdf,*.svg'

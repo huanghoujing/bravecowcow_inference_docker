@@ -1,12 +1,14 @@
 import sys
-# sys.path.insert(0, 'packages/nnXNet_050')
-# HOUJING: Although these packages are also installed through `pip install -e .` in `nnXNet_050`,
-#   it's important to use our modified versions here.
-sys.path.insert(0, 'packages/dicom2nifti_20250917')
-sys.path.insert(0, 'packages/acvl_utils-0.2.5')
-sys.path.insert(0, 'packages/batchgenerators-0.25.1')
-sys.path.insert(0, 'packages/dynamic_network_architectures-0.3.1')
-sys.path.insert(0, '.')
+from pathlib import Path
+
+current_script_dir = Path(__file__).parent.resolve()
+
+sys.path.insert(0, str(current_script_dir / 'nnXNet_050'))
+# It's important to use our modified versions here.
+sys.path.insert(0, str(current_script_dir / 'dicom2nifti_20250917'))
+sys.path.insert(0, str(current_script_dir / 'acvl_utils-0.2.5'))
+sys.path.insert(0, str(current_script_dir / 'batchgenerators-0.25.1'))
+sys.path.insert(0, str(current_script_dir / 'dynamic_network_architectures-0.3.1'))
 
 import time
 import argparse
@@ -31,16 +33,16 @@ from tqdm import tqdm
 from nnxnet.inference.predict_from_raw_data_2D_orthogonal_planes_fast import nnXNetPredictor
 from nnxnet.inference.predict_from_raw_data_two_seg_with_cls_no_seg_return_no_filter import nnXNetPredictor as nnXNetPredictorWithCls
 from nnxnet.utilities.helpers import empty_cache, dummy_context
-from post_process_2_seg_tasks_to_26fgCls import merge_2_seg_tasks_to_26fgCls
+from bravecowcow.post_process_2_seg_tasks_to_26fgCls import merge_2_seg_tasks_to_26fgCls
 
 DEBUG_RESTORE_SEG_TO_ORI_SPACE = False
 
 # Constants
 MODEL_PATHS = {
-    'vessel_ROI_seg': "model_weights/Dataset180_2D_vessel_box_seg_stable/nnUNetTrainer__nnUNetPlans__2d",
-    'aneurysm_cls_1': "model_weights/RSNA2025_stage2_models/onlyMirror01_lr4e3_100epochs",
-    'aneurysm_cls_2': "model_weights/RSNA2025_stage2_models/onlyMirror01_250epochs",
-    'plane_2d_cls': "model_weights/ResNet34_Plane_2D_cls/checkpoint_best_loss.pth"
+    'vessel_ROI_seg': os.path.join(str(current_script_dir), "model_weights", "Dataset180_2D_vessel_box_seg_stable", "nnUNetTrainer__nnUNetPlans__2d"),
+    'aneurysm_cls_1': os.path.join(str(current_script_dir), "model_weights", "RSNA2025_stage2_models", "onlyMirror01_lr4e3_100epochs"),
+    'aneurysm_cls_2': os.path.join(str(current_script_dir), "model_weights", "RSNA2025_stage2_models", "onlyMirror01_250epochs"),
+    'plane_2d_cls': os.path.join(str(current_script_dir), "model_weights", "ResNet34_Plane_2D_cls", "checkpoint_best_loss.pth")
 }
 
 ID_COL = 'SeriesInstanceUID'
