@@ -6,6 +6,9 @@ dist/
 build/
 .eggs/
 
+.DS_Store
+.vscode/
+
 model_weights.zip
 model_weights/
 bravecowcow/model_weights/
