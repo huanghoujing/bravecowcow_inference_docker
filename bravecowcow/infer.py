@@ -24,6 +24,8 @@ import gc
 import tempfile
 import nibabel as nib
 import dicom2nifti
+import requests
+import zipfile
 import torch.nn.functional as F
 from skimage.transform import resize
 from pathlib import Path
@@ -113,6 +115,70 @@ def limit_gpu_memory(target_gb: float, device_index: int = 0):
     print(f"[GPU {device_index}] Limiting memory to ~{target_gb:.2f} GB "
           f"({fraction * 100:.1f}% of {total_mem / 1024**3:.2f} GB total).")
 
+def check_or_download_model_weights():
+    """
+    Check if all required model weights exist. If not, download and extract them.
+    """
+    MODEL_WEIGHTS_URL = "https://github.com/huanghoujing/bravecowcow_inference_docker/releases/download/v1.0.0/model_weights.zip"  #TODO: this URL should be accessible publicly
+    weights_dir = Path(os.path.join(str(current_script_dir), "model_weights"))
+    
+    # Check if all required model paths exist
+    all_exist = all(os.path.exists(path) for path in MODEL_PATHS.values())
+    
+    if all_exist:
+        print(f"[*] All model weights found in {weights_dir}")
+        return
+    
+    print(f"[*] Some model weights are missing. Downloading from {MODEL_WEIGHTS_URL} ...")
+    
+    weights_dir.mkdir(parents=True, exist_ok=True)
+    temp_zip = weights_dir / "tmp_model_weights_download.zip"
+    
+    try:
+        # Download the zip file
+        with open(temp_zip, 'wb') as f:
+            response = requests.get(MODEL_WEIGHTS_URL, stream=True, allow_redirects=True)
+            response.raise_for_status()
+            
+            total_size = int(response.headers.get('content-length', 0))
+            progress_bar = tqdm(total=total_size, unit='B', unit_scale=True, desc="Downloading model weights")
+            for chunk in response.iter_content(chunk_size=8192 * 16):
+                if chunk:
+                    f.write(chunk)
+                    progress_bar.update(len(chunk))
+            progress_bar.close()
+        
+        print("[*] Download finished. Extracting...")
+        
+        # Extract the zip file
+        with zipfile.ZipFile(temp_zip, 'r') as zip_f:
+            for member in zip_f.namelist():
+                # Skip macOS metadata files
+                if not member.startswith('__MACOSX') and not os.path.basename(member).startswith('._'):
+                    zip_f.extract(member, weights_dir)
+        
+        print(f"[*] Model weights extracted to {weights_dir}")
+        
+        # Verify all paths now exist
+        missing_paths = [path for path in MODEL_PATHS.values() if not os.path.exists(path)]
+        if missing_paths:
+            print(f"[Warning] The following model paths are still missing after extraction:")
+            for path in missing_paths:
+                print(f"    - {path}")
+            raise FileNotFoundError("Some model weights are missing after extraction")
+        
+        print("[*] All model weights successfully downloaded and verified!")
+        
+    except requests.exceptions.RequestException as e:
+        print(f"[Error] Failed to download model weights: {e}")
+        raise
+    except zipfile.BadZipFile:
+        print("[Error] Downloaded file is not a valid zip file")
+        raise
+    finally:
+        # Clean up temp file
+        if os.path.exists(temp_zip):
+            os.remove(temp_zip)
 
 # ==================================================
 # Plane Classification Model Definition
@@ -1419,6 +1485,8 @@ def main():
             print(f"[*] To process one NIFTI path: {args.nifti_path}")
 
     # Initialize predictors
+    # Check and download model weights if needed
+    check_or_download_model_weights()
 
     if not args.cpu and torch.cuda.is_available() and args.gpu_limit_GB is not None:
         limit_gpu_memory(target_gb=args.gpu_limit_GB, device_index=0)
