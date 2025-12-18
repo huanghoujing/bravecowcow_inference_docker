@@ -1174,6 +1174,11 @@ def predict_dicom_series_or_nifti(output_dir: str, device: torch.device, series_
         seg_pred_label_2: None if `only_forward_cls == True`; else predicted label for segmentation task 2, nibabel image
         seg_pred_label_26cls: None if `only_forward_cls == True`; else predicted label for 26 classes, nibabel image
     """
+    # Initialize variables
+    seg_pred_label_1 = None
+    seg_pred_label_2 = None
+    seg_pred_label_26cls = None
+
     assert series_path is not None or nifti_path is not None, "Either series_path or nifti_path must be provided"
     assert series_path is None or nifti_path is None, "Only one of series_path or nifti_path can be provided"
     assert output_dir is not None, "output_dir must be provided"
@@ -1242,8 +1247,9 @@ def predict_dicom_series_or_nifti(output_dir: str, device: torch.device, series_
                 input_img_np, original_spacing, device,
                 stage1_max_batch_size=stage1_max_batch_size, tta_batch_size=tta_batch_size, only_forward_cls=only_forward_cls, tta_type=tta_type
             )
-            seg_pred_label_1 = nib.Nifti1Image(seg_pred_label_1, np.diag([*spacing, 1]))
-            seg_pred_label_2 = nib.Nifti1Image(seg_pred_label_2, np.diag([*spacing, 1]))
+            if not only_forward_cls:
+                seg_pred_label_1 = nib.Nifti1Image(seg_pred_label_1, np.diag([*spacing, 1]))
+                seg_pred_label_2 = nib.Nifti1Image(seg_pred_label_2, np.diag([*spacing, 1]))
         else:
             print(f"[*] Processing multi-DICOM file (length: {len(dicom_files)}): {series_path}")
 
@@ -1326,9 +1332,9 @@ def predict_dicom_series_or_nifti(output_dir: str, device: torch.device, series_
                 device,
                 stage1_max_batch_size=stage1_max_batch_size, tta_batch_size=tta_batch_size, only_forward_cls=only_forward_cls, tta_type=tta_type
             )
-        
-        assert orig_nii.shape == seg_pred_label_1.shape, f"Input image shape {orig_nii.shape} does not match the task1 segmentation shape {seg_pred_label_1.shape}"
-        assert orig_nii.shape == seg_pred_label_2.shape, f"Input image shape {orig_nii.shape} does not match the task2 segmentation shape {seg_pred_label_2.shape}"
+        if not only_forward_cls:
+            assert orig_nii.shape == seg_pred_label_1.shape, f"Input image shape {orig_nii.shape} does not match the task1 segmentation shape {seg_pred_label_1.shape}"
+            assert orig_nii.shape == seg_pred_label_2.shape, f"Input image shape {orig_nii.shape} does not match the task2 segmentation shape {seg_pred_label_2.shape}"
         
 
     pred_df = pl.DataFrame(
