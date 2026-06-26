@@ -164,3 +164,19 @@ nnXNetTrainer_ResEncoderUNet_two_seg_with_cls_modality_CE_DC_AWDC_onlyMirror01_2
 ```
 
 The full training details can be found at https://github.com/PengchengShi1220/RSNA2025_Intracranial-Aneurysm-Detection.
+
+# Citation
+
+If you find our code useful, please kindly cite:
+
+```bibtex
+@misc{shi2026intracranialaneurysmclassificationsegmentation,
+      title={Intracranial Aneurysm Classification and Segmentation via Tri-Axial ROI and Multi-Task Learning}, 
+      author={Pengcheng Shi and Kaiyuan Yang and Houjing Huang and Jiawei Chen and Yan Lu and Jiaqi Liu and Murong Xu and Bjoern Menze and Xinglin Zhang},
+      year={2026},
+      eprint={2606.26706},
+      archivePrefix={arXiv},
+      primaryClass={cs.CV},
+      url={https://arxiv.org/abs/2606.26706}, 
+}
+```
